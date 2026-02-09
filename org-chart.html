@@ -1,0 +1,463 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Production Org Chart</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=DM+Sans:ital,wght@0,400;0,500;0,600;0,700;1,400&family=DM+Mono:wght@400;500&display=swap');
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: #0D0D0D;
+    color: #E8E4DF;
+    padding: 48px;
+    min-height: 100vh;
+  }
+
+  .page { max-width: 1100px; margin: 0 auto; }
+
+  .header { margin-bottom: 40px; padding-bottom: 24px; border-bottom: 1px solid #2A2A2A; }
+  .header h1 { font-size: 28px; font-weight: 700; letter-spacing: -0.5px; margin-bottom: 6px; }
+  .header p { font-family: 'DM Mono', monospace; font-size: 13px; color: #777; }
+
+  .targets { display: flex; gap: 16px; margin-bottom: 40px; }
+  .target-card { flex: 1; background: #161616; border: 1px solid #2A2A2A; border-radius: 10px; padding: 20px 24px; }
+  .target-card .label { font-family: 'DM Mono', monospace; font-size: 11px; text-transform: uppercase; letter-spacing: 1.5px; color: #666; margin-bottom: 8px; }
+  .target-card .value { font-size: 20px; font-weight: 700; }
+  .target-card .detail { font-size: 13px; color: #888; margin-top: 4px; }
+
+  .org-section { margin-bottom: 32px; }
+  .org-section h2 { font-family: 'DM Mono', monospace; font-size: 11px; text-transform: uppercase; letter-spacing: 2px; color: #555; margin-bottom: 14px; padding-bottom: 8px; border-bottom: 1px solid #1E1E1E; }
+
+  .org-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 12px; }
+
+  .person { background: #161616; border: 1px solid #2A2A2A; border-radius: 8px; padding: 16px 18px; }
+  .person.current { border-left: 3px solid #E8E4DF; }
+  .person.new-hire { border-left: 3px solid #FFE066; }
+
+  .person .name { font-weight: 600; font-size: 15px; margin-bottom: 3px; }
+  .person .role { font-size: 13px; color: #999; line-height: 1.4; }
+
+  .tag { display: inline-block; font-family: 'DM Mono', monospace; font-size: 10px; padding: 2px 8px; border-radius: 3px; margin-top: 8px; }
+  .tag.current-tag { background: #1E1E1E; color: #999; }
+  .tag.hire-tag { background: #332E00; color: #FFE066; }
+
+  .legend { display: flex; gap: 24px; margin-bottom: 32px; font-size: 13px; color: #777; }
+  .legend-item { display: flex; align-items: center; gap: 8px; }
+  .legend-swatch { width: 16px; height: 3px; border-radius: 1px; }
+  .legend-swatch.c { background: #E8E4DF; }
+  .legend-swatch.h { background: #FFE066; }
+
+  .video-structure { margin-bottom: 40px; }
+  .video-structure h2 { font-family: 'DM Mono', monospace; font-size: 11px; text-transform: uppercase; letter-spacing: 2px; color: #555; margin-bottom: 14px; }
+
+  .thirds-row { display: flex; gap: 3px; margin-bottom: 12px; height: 72px; }
+  .third-block { flex: 1; border-radius: 6px; padding: 14px 16px; display: flex; flex-direction: column; justify-content: center; }
+  .third-block .third-label { font-weight: 600; font-size: 13px; margin-bottom: 2px; }
+  .third-block .third-desc { font-size: 11px; line-height: 1.3; }
+
+  .third-edit { background: #1A2332; color: #8CB4E0; }
+  .third-edit .third-desc { color: #6A94BF; }
+  .third-cam { background: #1E1E1E; color: #CCCCCC; }
+  .third-cam .third-desc { color: #888; }
+  .third-motion { background: #2A2210; color: #FFE066; }
+  .third-motion .third-desc { color: #BBA830; }
+
+  .thirds-note { font-size: 12px; color: #666; line-height: 1.5; margin-top: 4px; }
+
+  /* IMPRESSION CURVE */
+  .ic-section { margin-bottom: 40px; padding: 20px 24px; background: #161616; border: 1px solid #2A2A2A; border-radius: 10px; }
+  .ic-section h2 { font-family: 'DM Mono', monospace; font-size: 11px; text-transform: uppercase; letter-spacing: 2px; color: #555; margin-bottom: 12px; }
+  .ic-body { font-size: 13px; color: #BBB; line-height: 1.6; margin-bottom: 12px; }
+  .ic-tiers { display: flex; gap: 8px; margin-bottom: 12px; }
+  .ic-tier { flex: 1; padding: 12px 14px; border-radius: 6px; }
+  .ic-tier .tier-label { font-weight: 700; font-size: 14px; margin-bottom: 4px; }
+  .ic-tier .tier-desc { font-size: 11px; line-height: 1.4; }
+  .tier-a { background: #2A2210; color: #FFE066; }
+  .tier-a .tier-desc { color: #BBA830; }
+  .tier-b { background: #1A2332; color: #8CB4E0; }
+  .tier-b .tier-desc { color: #6A94BF; }
+  .tier-c { background: #1E1E1E; color: #CCCCCC; }
+  .tier-c .tier-desc { color: #888; }
+  .ic-note { font-size: 12px; color: #666; line-height: 1.5; }
+
+  /* PIPELINE */
+  .pipeline { margin-top: 40px; padding-top: 24px; border-top: 1px solid #2A2A2A; }
+  .pipeline h2 { font-family: 'DM Mono', monospace; font-size: 11px; text-transform: uppercase; letter-spacing: 2px; color: #555; margin-bottom: 8px; }
+  .pipeline-note { font-size: 13px; color: #888; margin-bottom: 24px; line-height: 1.5; }
+
+  .phase { margin-bottom: 24px; }
+  .phase-header { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; }
+  .phase-number { font-family: 'DM Mono', monospace; font-size: 11px; color: #FFE066; background: #2A2210; padding: 4px 10px; border-radius: 4px; letter-spacing: 1px; }
+  .phase-title { font-weight: 600; font-size: 15px; }
+
+  .phase-grid { display: grid; grid-template-columns: 120px 1fr; gap: 2px; }
+  .phase-who { background: #1A1A1A; padding: 10px 14px; font-family: 'DM Mono', monospace; font-size: 11px; color: #888; display: flex; align-items: center; }
+  .phase-what { background: #131313; padding: 10px 14px; font-size: 13px; color: #BBB; line-height: 1.5; }
+
+  .pre-week { margin-top: 24px; padding: 16px 20px; background: #161616; border: 1px solid #2A2A2A; border-left: 3px solid #FF6B6B; border-radius: 8px; }
+  .pre-week .pw-title { font-weight: 600; font-size: 14px; color: #FF6B6B; margin-bottom: 6px; }
+  .pre-week .pw-body { font-size: 13px; color: #999; line-height: 1.6; }
+
+  .rationale { margin-top: 36px; padding-top: 24px; border-top: 1px solid #2A2A2A; }
+  .rationale h2 { font-family: 'DM Mono', monospace; font-size: 11px; text-transform: uppercase; letter-spacing: 2px; color: #555; margin-bottom: 16px; }
+  .rationale-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .rationale-item { background: #161616; border: 1px solid #2A2A2A; border-radius: 8px; padding: 16px 18px; }
+  .rationale-item .problem { font-size: 13px; color: #888; margin-bottom: 6px; }
+  .rationale-item .solution { font-size: 14px; font-weight: 500; }
+
+  .summary { margin-top: 36px; padding: 20px 24px; background: #161616; border: 1px solid #2A2A2A; border-radius: 10px; display: flex; justify-content: space-around; align-items: center; }
+  .summary-item { text-align: center; }
+  .summary-item .num { font-size: 28px; font-weight: 700; margin-bottom: 2px; }
+  .summary-item .num.hi { color: #FFE066; }
+  .summary-item .desc { font-size: 12px; color: #777; }
+  .summary-divider { width: 1px; height: 40px; background: #2A2A2A; }
+
+  .notes { margin-top: 28px; font-size: 13px; color: #666; line-height: 1.7; }
+  .notes strong { color: #999; }
+</style>
+</head>
+<body>
+<div class="page">
+
+  <div class="header">
+    <h1>Production Org Chart</h1>
+    <p>1 documentary per week (30–45+ min) · 1 short per day · 1-week production cycle</p>
+  </div>
+
+  <div class="targets">
+    <div class="target-card">
+      <div class="label">Weekly</div>
+      <div class="value">1 Documentary</div>
+      <div class="detail">30–45+ min · YouTube · Documentary journalism</div>
+    </div>
+    <div class="target-card">
+      <div class="label">Daily</div>
+      <div class="value">7 Shorts / Week</div>
+      <div class="detail">60–90s · Repurposed from long-form</div>
+    </div>
+    <div class="target-card">
+      <div class="label">Cycle Time</div>
+      <div class="value">1 Week</div>
+      <div class="detail">Script enters Monday, publishes Friday</div>
+    </div>
+  </div>
+
+  <!-- VIDEO STRUCTURE -->
+  <div class="video-structure">
+    <h2>How a Typical Episode Breaks Down</h2>
+    <div class="thirds-row">
+      <div class="third-block third-edit">
+        <div class="third-label">~⅓ Edited</div>
+        <div class="third-desc">Archival footage, B-roll, doc-style cutting.</div>
+      </div>
+      <div class="third-block third-cam">
+        <div class="third-label">~⅓ Talking Head</div>
+        <div class="third-desc">Niko on camera. Subtle graphics, lower thirds.</div>
+      </div>
+      <div class="third-block third-motion">
+        <div class="third-label">~⅓ Motion</div>
+        <div class="third-desc">Animated segments + quick 2–6 sec inserts between talking head and archival.</div>
+      </div>
+    </div>
+    <div class="thirds-note">
+      In the last 41-min video: ~14 min was a dedicated animated segment, ~13 min was short animated inserts (2–6 sec each) cut between talking head and archival.
+    </div>
+  </div>
+
+  <!-- IMPRESSION CURVE -->
+  <div class="ic-section">
+    <h2>The Impression Curve</h2>
+    <div class="ic-body">
+      Martin maps the impression curve for every video on day one. This is how the entire production gets structured. Based on primacy effect (viewers remember the beginning) and recency effect (viewers remember the end), Martin tiers every section of the video and decides where the effort goes. He assigns sections to Sachin and Editor 2 with visual references, and creates storyboards and styleframes for the motion team.
+    </div>
+    <div class="ic-tiers">
+      <div class="ic-tier tier-a">
+        <div class="tier-label">A-Tier</div>
+        <div class="tier-desc">Complex, high-impact. The moments viewers remember. Hook and close hit hardest here.</div>
+      </div>
+      <div class="ic-tier tier-b">
+        <div class="tier-label">B-Tier</div>
+        <div class="tier-desc">Solid, good-looking, requires thought. Not groundbreaking but still strong.</div>
+      </div>
+      <div class="ic-tier tier-c">
+        <div class="tier-label">C-Tier</div>
+        <div class="tier-desc">Clean, simple, efficient. Text popups, basic overlays. Still professional, just fast to produce.</div>
+      </div>
+    </div>
+    <div class="ic-note">
+      The hook zone gets A-tier treatment. The middle leverages that perception with B and C-tier work, spiked with A-tier moments to keep the baseline high. The close brings it back to A-tier. Viewers associate the whole video with the peaks. This is how you hit quality at speed.
+    </div>
+  </div>
+
+  <div class="legend">
+    <div class="legend-item"><div class="legend-swatch c"></div> Current team</div>
+    <div class="legend-item"><div class="legend-swatch h"></div> New hire</div>
+  </div>
+
+  <!-- LEADERSHIP -->
+  <div class="org-section">
+    <h2>Leadership</h2>
+    <div class="org-grid">
+      <div class="person current">
+        <div class="name">Niko</div>
+        <div class="role">Founder · Research, writing, on-camera. Writes the script, links all sources so editors can drag and drop, records the talking head. Delivers everything locked before production week starts.</div>
+        <span class="tag current-tag">CURRENT</span>
+      </div>
+      <div class="person current">
+        <div class="name">Martin</div>
+        <div class="role">Creative Director & Head of Production. Gets the locked script from Niko on day one. Maps the impression curve for the whole video, assigns sections to Sachin and Editor 2 with visual references, creates storyboards and styleframes for the motion team, and hands everything to Leo. Sets deadlines, manages handoffs, reviews at 3 checkpoints. Does not edit.</div>
+        <span class="tag current-tag">CURRENT · EXPANDED ROLE</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- EDITORIAL -->
+  <div class="org-section">
+    <h2>Edit · Reports to Martin</h2>
+    <div class="org-grid">
+      <div class="person current">
+        <div class="name">Sachin</div>
+        <div class="role">Senior Editor. Cuts his assigned sections from Martin's impression curve. Owns the master timeline. Pulls Editor 2's finished sections in, unifies color, sound, and pacing across the whole video. Final assembly and motion integration.</div>
+        <span class="tag current-tag">CURRENT</span>
+      </div>
+      <div class="person new-hire">
+        <div class="name">Editor 2</div>
+        <div class="role">Editor. Cuts their own assigned sections from Martin's impression curve independently. Both editors download footage, screenshots, images, articles from Niko's linked sources. Sachin pulls Editor 2's sections into the master and unifies everything. Preps next week's video once current week is handed off.</div>
+        <span class="tag hire-tag">NEW HIRE</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- MOTION -->
+  <div class="org-section">
+    <h2>Motion Design · Leo reports to Martin · Team reports to Leo</h2>
+    <div class="org-grid">
+      <div class="person current">
+        <div class="name">Leo</div>
+        <div class="role">Motion Lead. Receives storyboards, styleframes, and visual references from Martin. Breaks the shot list into tasks and assigns to the motion team. Manages production and keeps things moving. Maintains the style system. Martin QCs everything.</div>
+        <span class="tag current-tag">CURRENT</span>
+      </div>
+      <div class="person current">
+        <div class="name">Designer 1</div>
+        <div class="role">Graphic Designer. Custom illustrations, complex maps, detailed infographics.</div>
+        <span class="tag current-tag">CURRENT</span>
+      </div>
+      <div class="person new-hire">
+        <div class="name">Designer 2</div>
+        <div class="role">Graphic Designer. Data cards, icon sets, simple charts, thumbnails. 1 designer can't feed 4 animators fast enough.</div>
+        <span class="tag hire-tag">NEW HIRE</span>
+      </div>
+      <div class="person current">
+        <div class="name">Motion Designer 1</div>
+        <div class="role">Documentary motion. Maps, doc highlights, data viz, quick inserts. Thinks in cuts.</div>
+        <span class="tag current-tag">CURRENT</span>
+      </div>
+      <div class="person current">
+        <div class="name">Motion Designer 2</div>
+        <div class="role">Documentary motion.</div>
+        <span class="tag current-tag">CURRENT</span>
+      </div>
+      <div class="person new-hire">
+        <div class="name">Motion Designer 3</div>
+        <div class="role">Documentary motion. YouTube doc / journalism background.</div>
+        <span class="tag hire-tag">NEW HIRE</span>
+      </div>
+      <div class="person new-hire">
+        <div class="name">Motion Designer 4</div>
+        <div class="role">Documentary motion. With 4 animators: full animated segments + dozens of 2–6 sec inserts throughout.</div>
+        <span class="tag hire-tag">NEW HIRE</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- SHORTS -->
+  <div class="org-section">
+    <h2>Short-Form · Reports to Martin</h2>
+    <div class="org-grid">
+      <div class="person new-hire">
+        <div class="name">Shorts Editor</div>
+        <div class="role">Owns daily shorts end-to-end. Clips, reformats, captions, posts. Runs independently from the documentary pipeline.</div>
+        <span class="tag hire-tag">NEW HIRE</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- PIPELINE -->
+  <div class="pipeline">
+    <h2>The 1-Week Production Cycle</h2>
+    <div class="pipeline-note">
+      Niko delivers locked script with all sources linked before Monday. Martin maps the impression curve, creates storyboards/styleframes, and hands everything off on day one. From there, Sachin, Editor 2, and the motion team all work in parallel on their assigned sections. Both editors download their own footage and assets from Niko's sources.
+    </div>
+
+    <!-- PHASE 1 -->
+    <div class="phase">
+      <div class="phase-header">
+        <span class="phase-number">PHASE 1</span>
+        <span class="phase-title">Martin's Handoff</span>
+      </div>
+      <div class="phase-grid">
+        <div class="phase-who">Niko</div>
+        <div class="phase-what">Delivers locked script with all sources linked. Records talking head. Then starts writing next week's script.</div>
+        <div class="phase-who">Martin</div>
+        <div class="phase-what">Maps the impression curve (A/B/C tiers across the whole video). Assigns sections to Sachin and Editor 2 with visual references. Creates storyboards and styleframes for the motion team. Hands motion package to Leo. Sets the week's deadlines.</div>
+        <div class="phase-who">Sachin</div>
+        <div class="phase-what">Starts cutting his assigned sections. Downloads footage, screenshots, images from Niko's sources.</div>
+        <div class="phase-who">Editor 2</div>
+        <div class="phase-what">Starts cutting their assigned sections. Downloads from Niko's sources independently.</div>
+        <div class="phase-who">Leo</div>
+        <div class="phase-what">Receives storyboards and styleframes from Martin. Breaks into tasks and assigns to designers and motion team.</div>
+        <div class="phase-who">Designers</div>
+        <div class="phase-what">Start building assets for the motion team.</div>
+        <div class="phase-who">Motion</div>
+        <div class="phase-what">Start on the simpler shots while designers build the heavier assets.</div>
+      </div>
+    </div>
+
+    <!-- PHASE 2 -->
+    <div class="phase">
+      <div class="phase-header">
+        <span class="phase-number">PHASE 2</span>
+        <span class="phase-title">Build</span>
+      </div>
+      <div class="phase-grid">
+        <div class="phase-who">Sachin</div>
+        <div class="phase-what">Cutting his sections. Assembling the master timeline with placeholder cards where motion will go.</div>
+        <div class="phase-who">Editor 2</div>
+        <div class="phase-what">Cutting their sections in parallel.</div>
+        <div class="phase-who">Martin</div>
+        <div class="phase-what">Checks progress. Makes sure design assets are flowing to motion. Flags anything slipping.</div>
+        <div class="phase-who">Designers</div>
+        <div class="phase-what">Full production. Feeding assets to the motion team.</div>
+        <div class="phase-who">Motion</div>
+        <div class="phase-what">Full production. All 4 animators working.</div>
+        <div class="phase-who">Leo</div>
+        <div class="phase-what">Reviews work in progress. Keeps the team on track.</div>
+      </div>
+    </div>
+
+    <!-- PHASE 3 -->
+    <div class="phase">
+      <div class="phase-header">
+        <span class="phase-number">PHASE 3</span>
+        <span class="phase-title">Integration + Review</span>
+      </div>
+      <div class="phase-grid">
+        <div class="phase-who">Martin</div>
+        <div class="phase-what">QCs everything. Reviews rough cut, reviews motion deliveries. Gives notes to Sachin and Leo.</div>
+        <div class="phase-who">Sachin</div>
+        <div class="phase-what">Pulls Editor 2's finished sections into the master timeline. Integrates first batch of motion. Refines based on Martin's notes.</div>
+        <div class="phase-who">Editor 2</div>
+        <div class="phase-what">Shifts to prepping next week's video. Pulling footage, getting everything ready.</div>
+        <div class="phase-who">Motion</div>
+        <div class="phase-what">First batch delivered. Remaining shots in progress. Revisions from Martin's notes.</div>
+      </div>
+    </div>
+
+    <!-- PHASE 4 -->
+    <div class="phase">
+      <div class="phase-header">
+        <span class="phase-number">PHASE 4</span>
+        <span class="phase-title">Fine Cut + Ship</span>
+      </div>
+      <div class="phase-grid">
+        <div class="phase-who">Martin</div>
+        <div class="phase-what">QCs fine cut and all final motion. Once Martin approves, team puts everything together.</div>
+        <div class="phase-who">Sachin</div>
+        <div class="phase-what">Assembles final. All motion integrated. Unifies color, sound, pacing.</div>
+        <div class="phase-who">Motion</div>
+        <div class="phase-what">Final deliveries. Revisions after Martin's QC.</div>
+        <div class="phase-who">Niko</div>
+        <div class="phase-what">Final review after Martin approves. Notes and revisions. Then we ship. Also delivers next week's locked script.</div>
+        <div class="phase-who">Martin</div>
+        <div class="phase-what">Post-mortem after ship. Confirms next week's script is locked.</div>
+      </div>
+    </div>
+
+    <!-- ALWAYS RUNNING -->
+    <div class="phase">
+      <div class="phase-header">
+        <span class="phase-number">ALWAYS</span>
+        <span class="phase-title">Running in Parallel</span>
+      </div>
+      <div class="phase-grid">
+        <div class="phase-who">Niko</div>
+        <div class="phase-what">Writing next week's script during phases 2–4.</div>
+        <div class="phase-who">Editor 2</div>
+        <div class="phase-what">Prepping next week's video during phases 3–4.</div>
+        <div class="phase-who">Shorts</div>
+        <div class="phase-what">Posting 1 short per day, every day. Independent from everything above.</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="pre-week">
+    <div class="pw-title">⚠ Script must be locked before Monday</div>
+    <div class="pw-body">
+      The 1-week cycle only works if the script enters production finished with all sources linked. Niko writes 1+ week ahead. Martin's last job every Friday: confirm next Monday's script is locked.
+    </div>
+  </div>
+
+  <!-- RATIONALE -->
+  <div class="rationale">
+    <h2>What Each Hire Solves</h2>
+    <div class="rationale-grid">
+      <div class="rationale-item">
+        <div class="problem">Martin is editing videos</div>
+        <div class="solution">Editor 2 cuts their own sections. Martin reviews at 3 checkpoints, doesn't cut.</div>
+      </div>
+      <div class="rationale-item">
+        <div class="problem">Motion only delivers 3 animations per 41-min video</div>
+        <div class="solution">4 motion designers = animated segments + dozens of quick inserts throughout.</div>
+      </div>
+      <div class="rationale-item">
+        <div class="problem">1 designer can't feed 4 animators</div>
+        <div class="solution">Designer 2 prevents the bottleneck upstream.</div>
+      </div>
+      <div class="rationale-item">
+        <div class="problem">Only one person cutting the whole video</div>
+        <div class="solution">Martin splits the video via the impression curve. Sachin and Editor 2 cut in parallel. Sachin unifies at the end.</div>
+      </div>
+      <div class="rationale-item">
+        <div class="problem">No daily shorts</div>
+        <div class="solution">Shorts editor runs independently. Zero impact on the documentary.</div>
+      </div>
+      <div class="rationale-item">
+        <div class="problem">No pipeline discipline</div>
+        <div class="solution">Martin maps the impression curve on day one. Everyone gets their assignments, visual references, and storyboards before they start. No guessing.</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- HEADCOUNT -->
+  <div class="summary">
+    <div class="summary-item">
+      <div class="num">7</div>
+      <div class="desc">Current Team</div>
+    </div>
+    <div class="summary-divider"></div>
+    <div class="summary-item">
+      <div class="num hi">5</div>
+      <div class="desc">New Hires</div>
+    </div>
+    <div class="summary-divider"></div>
+    <div class="summary-item">
+      <div class="num">12</div>
+      <div class="desc">Total Team</div>
+    </div>
+  </div>
+
+  <div class="notes">
+    <strong>Current (7):</strong> Niko, Martin, Sachin, Leo, Designer 1, Motion Designer 1, Motion Designer 2
+    <br><br>
+    <strong>New hires (5):</strong> Editor 2, Designer 2, Motion Designer 3, Motion Designer 4, Shorts Editor
+    <br><br>
+    <strong>Reporting:</strong> Martin's direct reports: Sachin, Editor 2, Leo, Shorts Editor. Leo manages: Designer 1, Designer 2, Motion Designers 1–4. Niko and Martin co-lead. Niko owns content, Martin owns creative and production.
+  </div>
+
+</div>
+</body>
+</html>
